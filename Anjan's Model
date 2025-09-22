@@ -1,0 +1,23 @@
+from PIL import Image
+import matplotlib.pyplot as plt
+import time
+
+# Define the text prompt
+prompt = input("Enter the prompt:")
+
+# Measure the time taken for image generation
+start_time = time.time()
+img = model.text_to_image(prompt, batch_size=1)
+end_time = time.time()
+
+# The generated image is stored in the 'img' variable
+# Convert the image tensor to a PIL Image
+img_pil = Image.fromarray(img[0].astype('uint8'))
+
+# Display the image
+plt.imshow(img_pil)
+plt.axis('off') # Hide axes
+plt.show()
+
+# Display the performance metric
+print(f"Image generation time: {end_time - start_time:.2f} seconds")

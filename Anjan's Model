@@ -1,3 +1,5 @@
+from keras_cv.models import StableDiffusion
+model = StableDiffusion(img_width=512, img_height=512)
 from PIL import Image
 import matplotlib.pyplot as plt
 import time

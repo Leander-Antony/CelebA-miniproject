@@ -8,8 +8,11 @@ from torchvision.utils import save_image
 import pandas as pd
 from PIL import Image
 
+# ---------------------------
+# DATASET
+# ---------------------------
 class CelebASubset(Dataset):
-    def __init__(self, img_dir, attr_csv, selected_attrs, data_limit=25000, transform=None):
+    def __init__(self, img_dir, attr_csv, selected_attrs, data_limit=40000, transform=None):
         self.img_dir = img_dir
         self.df = pd.read_csv(attr_csv)[:data_limit]
         self.transform = transform
@@ -24,15 +27,21 @@ class CelebASubset(Dataset):
         image = Image.open(img_path).convert("RGB")
         if self.transform:
             image = self.transform(image)
+
         attrs = row[self.selected_attrs].astype(int).values
+        # convert [-1,1] → {0,1}
         attrs = torch.tensor((attrs + 1) // 2, dtype=torch.long)
+
+        # pick one attribute randomly for conditioning
         label_idx = torch.randint(0, len(self.selected_attrs), (1,)).item()
         return image, label_idx
-    
+
+
 # ---------------------------
-# MODELS (same as yours)
+# MODELS
 # ---------------------------
 IMAGE_SIZE = 64
+
 class Generator(nn.Module):
     def __init__(self, latent_dim, num_classes):
         super().__init__()
@@ -83,40 +92,32 @@ class Discriminator(nn.Module):
         labels = self.label_emb(labels).unsqueeze(2).unsqueeze(3)
         labels = labels.repeat(1, 1, img.size(2), img.size(3))
         d_in = torch.cat((img, labels), 1)
-        out = self.model(d_in)              # shape: (B,1,H,W)
-        return out.view(out.size(0), -1).mean(1, keepdim=True)  # <-- 1 logit per image
+        out = self.model(d_in)              # (B,1,H,W)
+        return out.view(out.size(0), -1).mean(1, keepdim=True)  # scalar logit
 
 
-
+# ---------------------------
+# MAIN
+# ---------------------------
 if __name__ == "__main__":
-    import os
-    import torch
-    import torch.nn as nn
-    import torch.optim as optim
-    from torchvision import transforms
-    from torch.utils.data import Dataset, DataLoader
-    from torchvision.utils import save_image
-    import pandas as pd
-    from PIL import Image
-
-    # ---------------------------
-    # CONFIG
-    # ---------------------------
     DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
     print(f"Using device: {DEVICE}")
+
     IMAGE_SIZE = 64
     BATCH_SIZE = 64
     LATENT_DIM = 100
     NUM_EPOCHS = 25
-    NUM_ATTRS = 10
-    DATA_LIMIT = 25000
+    NUM_ATTRS = 15   # updated
+    DATA_LIMIT = 40000   # updated
     LR = 2e-4
+
+    # choose 15 attributes
     SELECTED_ATTRS = [
         "Smiling", "Male", "Young", "Eyeglasses", "Blond_Hair",
-        "Black_Hair", "Brown_Hair", "Wavy_Hair", "No_Beard", "Mustache"
+        "Black_Hair", "Brown_Hair", "Wavy_Hair", "No_Beard",
+        "Mustache", "Bangs", "Receding_Hairline", "Heavy_Makeup",
+        "High_Cheekbones", "Oval_Face"
     ]
-
-    
 
     transform = transforms.Compose([
         transforms.Resize(IMAGE_SIZE),
@@ -127,16 +128,14 @@ if __name__ == "__main__":
 
     dataset = CelebASubset(
         img_dir="celeba_subset/img_align_celeba",
-        attr_csv="list_attr_celeba_25k.csv",
+        attr_csv="list_attr_celeba_40k.csv",   # make sure this CSV has full attributes
         selected_attrs=SELECTED_ATTRS,
+        data_limit=DATA_LIMIT,
         transform=transform
     )
 
     loader = DataLoader(dataset, batch_size=BATCH_SIZE, shuffle=True, num_workers=2)
 
-    # ---------------------------
-    # INIT
-    # ---------------------------
     generator = Generator(LATENT_DIM, NUM_ATTRS).to(DEVICE)
     discriminator = Discriminator(NUM_ATTRS).to(DEVICE)
 
@@ -147,9 +146,6 @@ if __name__ == "__main__":
 
     scaler = torch.cuda.amp.GradScaler()
 
-    # ---------------------------
-    # TRAIN LOOP
-    # ---------------------------
     os.makedirs("images", exist_ok=True)
     os.makedirs("models", exist_ok=True)
 
@@ -160,9 +156,7 @@ if __name__ == "__main__":
             valid = torch.ones(imgs.size(0), 1, device=DEVICE)
             fake = torch.zeros(imgs.size(0), 1, device=DEVICE)
 
-            # -----------------
             # Train Generator
-            # -----------------
             optimizer_G.zero_grad()
             z = torch.randn(imgs.size(0), LATENT_DIM, device=DEVICE)
             with torch.cuda.amp.autocast():
@@ -173,9 +167,7 @@ if __name__ == "__main__":
             scaler.step(optimizer_G)
             scaler.update()
 
-            # ---------------------
             # Train Discriminator
-            # ---------------------
             optimizer_D.zero_grad()
             with torch.cuda.amp.autocast():
                 real_loss = adversarial_loss(discriminator(imgs, labels_idx), valid)
@@ -188,7 +180,7 @@ if __name__ == "__main__":
 
             if i % 200 == 0:
                 print(f"[Epoch {epoch}/{NUM_EPOCHS}] [Batch {i}/{len(loader)}] "
-                    f"[D loss: {d_loss.item():.4f}] [G loss: {g_loss.item():.4f}]")
+                      f"[D loss: {d_loss.item():.4f}] [G loss: {g_loss.item():.4f}]")
 
         # Save sample images
         z = torch.randn(64, LATENT_DIM, device=DEVICE)

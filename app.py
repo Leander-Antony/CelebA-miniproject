@@ -1,9 +1,7 @@
 import streamlit as st
 import torch
-from torchvision.utils import save_image
-from PIL import Image
-from io import BytesIO
 from torchvision import transforms
+from PIL import Image
 from torch_model import Generator  # adjust import if needed
 
 # ---------------------------
@@ -12,17 +10,19 @@ from torch_model import Generator  # adjust import if needed
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 IMAGE_SIZE = 64
 LATENT_DIM = 100
-NUM_ATTRS = 10
+NUM_ATTRS = 15
 SELECTED_ATTRS = [
     "Smiling", "Male", "Young", "Eyeglasses", "Blond_Hair",
-    "Black_Hair", "Brown_Hair", "Wavy_Hair", "No_Beard", "Mustache"
+    "Black_Hair", "Brown_Hair", "Wavy_Hair", "No_Beard",
+    "Mustache", "Bangs", "Receding_Hairline", "Heavy_Makeup",
+    "High_Cheekbones", "Oval_Face"
 ]
 
 # ---------------------------
 # INIT GENERATOR
 # ---------------------------
 generator = Generator(LATENT_DIM, NUM_ATTRS).to(DEVICE)
-generator.load_state_dict(torch.load("models/generator_epoch24.pth", map_location=DEVICE))
+generator.load_state_dict(torch.load("models/generator_epoch4.pth", map_location=DEVICE))
 generator.eval()
 
 # ---------------------------
@@ -51,7 +51,7 @@ def generate_single_image(attr_dict):
 # ---------------------------
 # STREAMLIT UI
 # ---------------------------
-st.title("🎨 CelebA Conditional Generator")
+st.title("🎨 CelebA Conditional Generator (15 Attributes)")
 st.write("Select attributes to generate a face:")
 
 # Create checkboxes for each attribute

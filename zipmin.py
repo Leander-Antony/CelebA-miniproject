@@ -3,7 +3,7 @@ import os
 
 zip_path = "img_align_celeba.zip"  # path to the downloaded zip
 extract_dir = "celeba_subset"
-n_images = 25000
+n_images = 40000
 
 os.makedirs(extract_dir, exist_ok=True)
 

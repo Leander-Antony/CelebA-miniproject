@@ -2,7 +2,7 @@ import pandas as pd
 
 # Path to your .txt file
 txt_file = "list_attr_celeba.txt"
-csv_file = "list_attr_celeba_25k.csv"
+csv_file = "list_attr_celeba_40k.csv"
 
 with open(txt_file, "r") as f:
     lines = f.readlines()
@@ -11,7 +11,7 @@ with open(txt_file, "r") as f:
 columns = ["image_id"] + lines[1].split()
 
 # Data lines (from 3rd line onward)
-data = [line.strip().split() for line in lines[2:25002]]  # 25k rows only
+data = [line.strip().split() for line in lines[2:40002]]  # 40k rows only
 
 # Convert to DataFrame
 df = pd.DataFrame(data, columns=columns)

@@ -22,7 +22,7 @@ SELECTED_ATTRS = [
 # INIT GENERATOR
 # ---------------------------
 generator = Generator(LATENT_DIM, NUM_ATTRS).to(DEVICE)
-generator.load_state_dict(torch.load("models/generator_epoch4.pth", map_location=DEVICE))
+generator.load_state_dict(torch.load("models/generator_epoch24.pth", map_location=DEVICE))
 generator.eval()
 
 # ---------------------------

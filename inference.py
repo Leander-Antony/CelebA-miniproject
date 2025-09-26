@@ -20,7 +20,7 @@ SELECTED_ATTRS = [
 # INIT GENERATOR
 # ---------------------------
 generator = Generator(LATENT_DIM, NUM_ATTRS).to(DEVICE)
-generator.load_state_dict(torch.load("models/generator_epoch4.pth", map_location=DEVICE))
+generator.load_state_dict(torch.load("models/generator_epoch24.pth", map_location=DEVICE))
 generator.eval()
 
 # ---------------------------
@@ -60,9 +60,9 @@ if __name__ == "__main__":
         "Blond_Hair": 0,
         "Black_Hair": 1,
         "Brown_Hair": 0,
-        "Wavy_Hair": 1,
-        "No_Beard": 1,
-        "Mustache": 0,
+        "Wavy_Hair": 0,
+        "No_Beard": 0,
+        "Mustache": 1,
         "Bangs": 1,
         "Receding_Hairline": 0,
         "Heavy_Makeup": 1,
